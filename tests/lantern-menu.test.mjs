@@ -18,7 +18,7 @@ function environment(search = '', fail = false) {
   const w = dom.window, requests = [];
   w.fetch = async (url, options) => {
     const path = new URL(url).pathname;
-    requests.push({ path, options });
+    requests.push({ path, url, options });
     if (path.endsWith('/health')) return { ok: true, json: async () => ({ games: { zork1: { present: true }, zork2: { present: true }, zork3: { present: true } } }) };
     assert(path.endsWith('/api/session'));
     if (fail) return { ok: false, status: 503, json: async () => ({ error: 'Fixture server unavailable' }) };
@@ -74,5 +74,24 @@ test('a failed launch leaves the game options available and reports the actual e
     assert.match(f.$('status').textContent, /Fixture server unavailable/);
     assert.equal(f.w.document.body.classList.contains('playing'), false);
     assert([...f.w.document.querySelectorAll('button[data-game]')].every(button => !button.disabled));
+  } finally { f.dom.window.close(); }
+});
+
+for (const endpoint of ['http://localhost:7788/', 'http://127.0.0.1:7788/', 'http://[::1]:7788/']) {
+  test('HTTPS client accepts loopback HTTP: ' + endpoint, {skip: !JSDOM}, async () => {
+    const f = environment('?server=' + encodeURIComponent(endpoint));
+    try {
+      await until(() => f.requests.some(r => r.path.endsWith('/health')));
+      const health = f.requests.find(r => r.path.endsWith('/health'));
+      assert.equal(health.url, endpoint + 'health');
+      assert.equal(health.options.targetAddressSpace, 'loopback');
+    } finally { f.dom.window.close(); }
+  });
+}
+test('HTTPS client still rejects remote HTTP game servers', {skip: !JSDOM}, async () => {
+  const f = environment('?server=' + encodeURIComponent('http://example.test:7788/'));
+  try {
+    await until(() => f.requests.some(r => r.path.endsWith('/health')));
+    assert.equal(f.requests.find(r => r.path.endsWith('/health')).url, 'https://rigler.org/lantern/health');
   } finally { f.dom.window.close(); }
 });

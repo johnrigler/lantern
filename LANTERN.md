@@ -57,6 +57,14 @@ With Apache reverse-proxying `/lantern/` to `127.0.0.1:7788/`:
 https://rigler.org/lantern/
 ```
 
+The HTTPS-hosted client can also use an HTTP loopback game server, for example
+`http://127.0.0.1:7788/` in Settings or the `server` URL parameter.
+HTTP is limited to localhost, IPv4 loopback and IPv6 loopback in the HTTPS
+client; remote targets still require HTTPS. Chrome may request local network
+access permission. No public TLS certificate is needed for the loopback
+endpoint. Bind local-only services to loopback; browser permission is not
+server authentication. Browser/device access is not guaranteed.
+
 Health check:
 
 ```bash
