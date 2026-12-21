@@ -119,6 +119,9 @@ footer{
 .game-card:hover,.game-card:focus-visible { border-color:var(--accent); background:#eee8dc; outline-offset:4px; }
 .game-title { font:700 28px/1.1 Georgia,serif; color:var(--accent); }
 .game-card strong { font-size:16px; line-height:1.4; }
+.game-thumb { display:grid; place-items:center; width:64px; height:64px; border-radius:8px; background:linear-gradient(145deg,#3e3320,#172018); color:#f0d29a; font:700 28px/1 Georgia,serif; }
+.game-card:nth-child(2) .game-thumb { background:linear-gradient(145deg,#41364f,#182023); color:#e0c8ff; }
+.game-card:nth-child(3) .game-thumb { background:linear-gradient(145deg,#33495b,#182023); color:#b4def3; }
 .game-tagline { color:var(--muted); font-size:14px; line-height:1.5; }
 .game-action { margin-top:auto; padding-top:10px; font-weight:700; color:var(--accent); }
 .game-note { color:var(--muted); font-size:14px; }
@@ -135,9 +138,9 @@ footer{
     <p class="lede">Create your eCash identity, print a card, and explore Lantern. Carry your own key into the world.</p>
     <p><a class="play-link" href="onboard/?v=20261017-menu1">CREATE YOUR ZORKMID ID</a></p>
     <div class="game-choices" aria-label="Choose a game">
-      <a class="game-card" href="world.html?game=zork1&amp;start=1&amp;v=20261017-menu2"><span class="game-title">Zork 1</span><strong>The Great Underground Empire</strong><span class="game-tagline">The game that started it all.</span><span class="game-action">Play →</span></a>
-      <a class="game-card" href="world.html?game=zork2&amp;start=1&amp;v=20261017-menu2"><span class="game-title">Zork 2</span><strong>The Wizard of Frobozz</strong><span class="game-tagline">The next step downward to danger.</span><span class="game-action">Play →</span></a>
-      <a class="game-card" href="world.html?game=zork3&amp;start=1&amp;v=20261017-menu2"><span class="game-title">Zork 3</span><strong>The Dungeon Master</strong><span class="game-tagline">It all comes down to this.</span><span class="game-action">Play →</span></a>
+      <a class="game-card" href="world.html?game=zork1&amp;start=1&amp;v=20261221-phone1"><span class="game-thumb" aria-hidden="true">I</span><span class="game-title">Zork 1</span><strong>The Great Underground Empire</strong><span class="game-tagline">The game that started it all.</span><span class="game-action">Play →</span></a>
+      <a class="game-card" href="world.html?game=zork2&amp;start=1&amp;v=20261221-phone1"><span class="game-thumb" aria-hidden="true">II</span><span class="game-title">Zork 2</span><strong>The Wizard of Frobozz</strong><span class="game-tagline">The next step downward to danger.</span><span class="game-action">Play →</span></a>
+      <a class="game-card" href="world.html?game=zork3&amp;start=1&amp;v=20261221-phone1"><span class="game-thumb" aria-hidden="true">III</span><span class="game-title">Zork 3</span><strong>The Dungeon Master</strong><span class="game-tagline">It all comes down to this.</span><span class="game-action">Play →</span></a>
     </div>
     <p class="game-note">Choose a game to play. No sign-in required.</p>
     <div class="actions">

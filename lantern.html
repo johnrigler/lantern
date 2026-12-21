@@ -160,12 +160,35 @@ dialog::backdrop { background: rgba(0,0,0,.72); }
   .small { display: none; }
 }
 
-#gameChoices { display:grid; gap:8px; flex:0 0 auto; margin:0 0 12px; }
-.game-choice { display:grid; gap:5px; width:100%; padding:12px 14px; text-align:left; }
-.game-choice strong { font-size:15px; }
-.game-choice span { font-size:13px; color:#b5c5b6; }
+#gameChoices { display:grid; gap:8px; flex:1 1 auto; min-height:0; overflow-y:auto; margin:0 0 12px; align-content:start; }
+.game-choice { display:grid; grid-template-columns:62px minmax(0,1fr); grid-template-areas:"thumb name" "thumb description"; gap:4px 12px; width:100%; min-height:76px; padding:10px; text-align:left; align-items:center; }
+.game-choice strong { grid-area:name; align-self:end; font-size:15px; overflow-wrap:anywhere; }
+.game-choice .game-description { grid-area:description; font-size:13px; color:#b5c5b6; align-self:start; }
+.game-thumb { grid-area:thumb; display:grid; place-items:center; width:62px; height:62px; border:1px solid #806b43; border-radius:8px; background:linear-gradient(145deg,#3e3320,#172018); color:#f0d29a; font:700 25px/1 Georgia,serif; }
+[data-game="zork2"] .game-thumb { background:linear-gradient(145deg,#41364f,#182023); color:#e0c8ff; }
+[data-game="zork3"] .game-thumb { background:linear-gradient(145deg,#33495b,#182023); color:#b4def3; }
 .game-choice:focus-visible { outline:2px solid #b6dda8; outline-offset:2px; }
 body.playing #gameChoices,body:not(.playing) #screen,body:not(.playing) #gameStatus,body:not(.playing) #commandForm { display:none; }
+[hidden] { display:none !important; }
+body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color:#b5c5b6; margin-bottom:8px; overflow-wrap:anywhere; }
+#screen { font: 16px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x:hidden; }
+@media (max-width: 650px), (pointer:coarse) and (max-height:500px) {
+  main { padding:6px; }
+  body.playing main { padding:0 4px 4px; }
+  #gameStatus { padding:6px; gap:6px; white-space:normal; }
+  #gameLocation { overflow:visible; overflow-wrap:anywhere; }
+  #gameStats { white-space:nowrap; font-size:12px; }
+  #screen { margin:0 0 4px; padding:8px 5px; font-size:clamp(13px,3.75vw,16px); line-height:1.34; }
+  #commandForm { gap:5px; }
+  #command, #send, header button { min-height:48px; }
+  #command { font-size:16px; }
+  #send { min-width:52px; }
+  body:not(.playing) header { gap:6px; }
+}
+@media (pointer:coarse) and (max-height:500px) and (orientation:landscape) {
+  #screen { font-size:14px; }
+  #gameStatus { font-size:12px; }
+}
 </style>
 </head>
 <body>
@@ -185,9 +208,9 @@ body.playing #gameChoices,body:not(.playing) #screen,body:not(.playing) #gameSta
 
   <div id="status" aria-live="polite"></div>
   <section id="gameChoices" aria-label="Choose a game">
-    <button class="game-choice" data-game="zork1" type="button"><strong>Zork 1 · The Great Underground Empire</strong><span>The game that started it all.</span></button>
-    <button class="game-choice" data-game="zork2" type="button"><strong>Zork 2 · The Wizard of Frobozz</strong><span>The next step downward to danger.</span></button>
-    <button class="game-choice" data-game="zork3" type="button"><strong>Zork 3 · The Dungeon Master</strong><span>It all comes down to this.</span></button>
+    <button class="game-choice" data-game="zork1" type="button"><span class="game-thumb" aria-hidden="true">I</span><strong>Zork 1 · The Great Underground Empire</strong><span class="game-description">The game that started it all.</span></button>
+    <button class="game-choice" data-game="zork2" type="button"><span class="game-thumb" aria-hidden="true">II</span><strong>Zork 2 · The Wizard of Frobozz</strong><span class="game-description">The next step downward to danger.</span></button>
+    <button class="game-choice" data-game="zork3" type="button"><span class="game-thumb" aria-hidden="true">III</span><strong>Zork 3 · The Dungeon Master</strong><span class="game-description">It all comes down to this.</span></button>
   </section>
   <div id="gameStatus" aria-live="polite">
     <span id="gameLocation">—</span>
@@ -746,7 +769,7 @@ body.playing #gameChoices,body:not(.playing) #screen,body:not(.playing) #gameSta
     } finally {
       setBusy(false);
       if (sessionId) {
-        command.focus();
+        if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) command.focus();
         scrollScreenToBottom();
       }
     }

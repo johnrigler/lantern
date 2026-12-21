@@ -3,6 +3,13 @@ import { FileProxy, readSettings, saveSettings } from './file-proxy.js?v=2026101
 import { openIdentity, loadComments, saveComment } from './comments.js';
 
 const $ = id => document.getElementById(id);
+function fitWorldViewport() {
+  const height = window.visualViewport?.height || window.innerHeight;
+  document.documentElement.style.setProperty('--world-viewport-height', height + 'px');
+}
+fitWorldViewport();
+window.addEventListener('resize', fitWorldViewport);
+window.visualViewport?.addEventListener('resize', fitWorldViewport);
 let settings = readSettings(), session = null, review = null, view = 'play', pendingComment = null;
 let feedSequence = 0, feedBusy = false, known = null, unread = 0, broadcastBusy = false;
 const cache = new Map();

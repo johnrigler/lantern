@@ -8,3 +8,27 @@ body[data-view=activity] .game-panel{display:none}body[data-view=activity] .worl
 @media(min-width:1500px){.world-grid{grid-template-columns:minmax(0,1fr) 400px}}
 @media(max-width:850px){.world-header{height:72px;padding:10px 14px;gap:10px}.brand{font-size:20px}.brand small{font-size:8px}.sigil{font-size:30px}.account strong{font-size:13px}.account span{max-width:115px}.account img{display:none}.world-header button{padding:7px 10px;font-size:12px}.world-nav{padding:8px;gap:2px;overflow:auto}.world-nav button{padding:7px 9px;font-size:12px;white-space:nowrap}.world-nav a{font-size:11px;padding:0 5px}.world-grid{display:block;min-height:calc(100dvh - 122px)}.game-panel{height:calc(100dvh - 122px)}.panel-heading{padding:10px 15px}.panel-heading h1{font-size:20px}.panel-heading .quiet{display:none}.activity-panel{display:none;height:auto;min-height:calc(100dvh - 122px);border-left:0}body[data-view=activity] .activity-panel{display:block}.tool-panel{padding:24px 18px}.tool-panel h1{font-size:32px}}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .15s}}
+
+/* On a phone, the game gets the remaining actual visual viewport, not a
+   fixed desktop aspect ratio. The other world views retain their own layout. */
+@media (max-width:850px), (hover:none) and (pointer:coarse) and (max-width:1000px) {
+  body[data-view="play"] {
+    display:flex;
+    flex-direction:column;
+    height:var(--world-viewport-height,100dvh);
+    min-height:0;
+    overflow:hidden;
+  }
+  body[data-view="play"] .world-header { flex:0 0 auto; height:auto; min-height:48px; padding:4px 8px; gap:6px; }
+  body[data-view="play"] .world-header .brand { font-size:17px; letter-spacing:1px; gap:4px; }
+  body[data-view="play"] .world-header .brand small,body[data-view="play"] .account span,body[data-view="play"] .account img { display:none; }
+  body[data-view="play"] .world-header .sigil { font-size:24px; }
+  body[data-view="play"] .world-header button { min-height:44px; padding:6px 8px; }
+  body[data-view="play"] .world-nav { flex:0 0 auto; padding:2px 4px; gap:2px; overflow-x:auto; white-space:nowrap; }
+  body[data-view="play"] .world-nav button { min-height:44px; padding:6px 8px; }
+  body[data-view="play"] .world-nav a { display:inline-flex; min-height:44px; align-items:center; }
+  body[data-view="play"] .world-grid { display:flex; flex:1 1 auto; width:100%; min-height:0; margin:0; }
+  body[data-view="play"] .game-panel { flex:1 1 auto; height:auto; min-height:0; width:100%; }
+  body[data-view="play"] .game-panel .panel-heading,body[data-view="play"] .activity-panel { display:none; }
+  body[data-view="play"] #gameFrame { flex:1 1 0; height:0; min-height:0; }
+}
