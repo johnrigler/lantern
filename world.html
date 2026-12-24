@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta charset="utf-8"><meta name="lantern-build" content="20261224-client-identity1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Play Lantern inside Zorkmid, join the signed conversation, and etch a note on eCash with Chisel.">
   <title>Zorkmid · The world outside the game</title>
   <link rel="stylesheet" href="world/world.css?v=20261221-phone1">
@@ -9,7 +10,7 @@
 <body data-view="play">
   <header class="world-header">
     <a class="brand" href="./"><span class="sigil" aria-hidden="true">✦</span><span>ZORKMID<small>A WORLD IN COMMON</small></span></a>
-    <div class="account"><img id="accountSymbol" src="assets/zorkmid-symbol.webp" width="64" height="64" alt="Zorkmid"><div><strong id="accountName">Wanderer</strong><span id="accountAddress">Looking around · signed out</span></div></div>
+    <div class="account"><img id="accountSymbol" src="assets/zorkmid-symbol.webp" width="64" height="64" alt="Zorkmid"><div><strong id="accountName">Wanderer</strong><span id="accountAddress">Looking around · signed out</span><span data-chisel-client-identity><small data-identity-display role="status">Checking shared identity…</small></span></div></div>
     <button id="loginOpen" type="button">Sign in</button><button id="logout" type="button" hidden>Sign out</button>
   </header>
   <nav class="world-nav" aria-label="World areas">
@@ -80,6 +81,7 @@
     </form>
   </dialog>
   <script src="onboard/vendor/chisel.js?20261017-security1"></script><script src="onboard/vendor/chisel.sign.js?20261017-security1"></script><script src="onboard/vendor/noble-secp256k1-3.2.0.browser.js?20261017-security1"></script><script src="onboard/vendor/chisel.secp256k1.js?20261017-security1"></script><script src="onboard/vendor/chisel.secp256k1.noble.js?20261017-security1"></script><script src="onboard/vendor/chisel.sign.backend.js?20261017-security1"></script><script src="onboard/vendor/chisel.identity.js?20261017-security1"></script>
-  <script type="module" src="world/world.js?v=20261221-phone1"></script>
+  <script src="../chisel/js/chisel.identity-session.js?rev=20261224-client-identity-v21125"></script>
+  <script type="module" src="world/world.js?v=20261224-client-identity"></script>
 </body>
 </html>

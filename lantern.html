@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="lantern-build" content="20261224-client-identity1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lantern</title>
 <style>
@@ -204,6 +205,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     <button id="loadGameStart" type="button">Load game</button>
     <button id="settingsStart" type="button">Settings</button>
     <button id="mySaves" type="button" hidden>My saves</button>
+    <span data-chisel-client-identity><small data-identity-display role="status">Checking shared identity…</small></span>
   </header>
 
   <div id="status" aria-live="polite"></div>
@@ -301,7 +303,12 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
 
 <script src="onboard/vendor/chisel.js"></script>
 <script src="onboard/vendor/chisel.sign.js"></script>
+<script src="onboard/vendor/noble-secp256k1-3.2.0.browser.js"></script>
+<script src="onboard/vendor/chisel.secp256k1.js"></script>
+<script src="onboard/vendor/chisel.secp256k1.noble.js"></script>
+<script src="onboard/vendor/chisel.sign.backend.js"></script>
 <script src="onboard/vendor/chisel.identity.js"></script>
+<script src="../chisel/js/chisel.identity-session.js?rev=20261224-client-identity-v21125"></script>
 <script>
 (() => {
   const game = document.getElementById("game");
@@ -342,7 +349,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
 
   let sessionId = null;
   let movePadOpen = false;
-  let chiselIdentity = "";
+  let chiselIdentity = "", sharedIdentity = null, identityRead = 0, sharedExpiryTimer;
   let pendingSavedSession = null;
 
   function updateViewportHeight() {
@@ -440,10 +447,22 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     try { return window.parent !== window ? window.parent.zorkmidWorld : null; } catch { return null; }
   }
   window.addEventListener('zorkmid-identity-changed', () => { readIdentity(); });
+  window.addEventListener("storage",event=>{if(event.key===window.CHISEL_CLIENT_IDENTITY?.KEY||event.key===null)readIdentity();});
+  window.addEventListener("chisel-client-identity-changed",()=>readIdentity());
+  window.addEventListener("pageshow",()=>readIdentity());
 
-  function readIdentity() {
-    const world = worldBridge();
-    if (world) { chiselIdentity = world.getIdentity(); mySaves.hidden = !chiselIdentity; return; }
+  async function readIdentity() {
+    const generation=++identityRead, world=worldBridge();
+    clearTimeout(sharedExpiryTimer);
+    let selected=null;
+    try { selected=await window.CHISEL_CLIENT_IDENTITY?.read(localStorage,location.origin); } catch {}
+    if(generation!==identityRead)return;
+    if(sharedIdentity?.identity!==selected?.identity && mySavesDialog.open)mySavesDialog.close();
+    sharedIdentity=selected||null;
+    const local=world?.getIdentity();
+    if(local){chiselIdentity=local;sharedIdentity=null;mySaves.hidden=false;return;}
+    if(sharedIdentity){chiselIdentity=sharedIdentity.identity;mySaves.hidden=false;sharedExpiryTimer=setTimeout(readIdentity,Math.max(0,sharedIdentity.payload.expiresAt-Date.now()+1));return;}
+    if(world){chiselIdentity="";mySaves.hidden=true;return;}
     const params = new URLSearchParams(window.location.search);
     const incoming = String(params.get("identity") || "").trim();
     const signingReturn = Boolean(params.get("signature"));
@@ -489,6 +508,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   }
 
   async function beginSignedSave(session) {
+    await readIdentity();
     const world = worldBridge();
     if (world?.getIdentity()) {
       const envelope = await world.signGameSave({ savedAt: new Date().toISOString(), session });
@@ -513,7 +533,8 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
         type: "lantern-save",
         payload,
         digest,
-        request: requestId
+        request: requestId,
+        expectedIdentity: sharedIdentity?.identity||""
       }));
     } catch (error) {
       throw new Error("Could not preserve the save while opening Chisel.");
@@ -527,6 +548,11 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     signer.searchParams.set("signType", "lantern-save");
     signer.searchParams.set("signDigest", digest);
     signer.searchParams.set("request", requestId);
+    if(sharedIdentity){
+      signer.searchParams.set("expectedIdentity",sharedIdentity.identity);
+      signer.searchParams.set("identityNetwork",sharedIdentity.payload.network);
+      signer.searchParams.set("identityPath",sharedIdentity.payload.path);
+    }
     window.location.href = signer.toString();
   }
 
@@ -550,6 +576,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     if (!pending) throw new Error("The pending Lantern save is no longer available.");
     if (pending.request !== requestId) throw new Error("Signature request identifier does not match.");
     if (pending.digest !== digest) throw new Error("Returned digest does not match the pending save.");
+    if (pending.expectedIdentity && pending.expectedIdentity !== incomingIdentity) throw new Error("The save was not signed by the selected identity.");
     if (algorithm !== "secp256k1-sha256") throw new Error("Unexpected signature algorithm.");
 
     const envelope = {
@@ -569,7 +596,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     }
 
     chiselIdentity = incomingIdentity;
-    try { localStorage.setItem(IDENTITY_STORAGE_KEY, chiselIdentity); } catch (error) {}
+    if(!pending.expectedIdentity)try { localStorage.setItem(IDENTITY_STORAGE_KEY, chiselIdentity); } catch (error) {}
     await saveSignedEnvelope(envelope);
     try { sessionStorage.removeItem(PENDING_SIGNED_SAVE_KEY); } catch (error) {}
     cleanSigningParams();
@@ -908,6 +935,8 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   });
 
   mySaves.addEventListener("click", async () => {
+    await readIdentity();
+    if(!chiselIdentity)return;
     await refreshMySaves();
     if (typeof mySavesDialog.showModal === "function") mySavesDialog.showModal();
   });
@@ -956,8 +985,8 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   const launch = new URLSearchParams(window.location.search);
   const requestedGame = launch.get('game');
   if (['zork1', 'zork2', 'zork3'].includes(requestedGame)) game.value = requestedGame;
-  readIdentity();
   (async () => {
+    await readIdentity();
     try {
       const completed = await consumeSignedSaveReturn();
       if (!completed && chiselIdentity) await refreshMySaves();
