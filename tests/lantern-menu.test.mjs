@@ -142,3 +142,36 @@ test('HTTPS client still rejects remote HTTP game servers', {skip: !JSDOM}, asyn
     assert.equal(f.requests.find(r => r.path.endsWith('/health')).url, 'https://rigler.org/lantern/health');
   } finally { f.dom.window.close(); }
 });
+
+test("embedded game accepts one turn only from its same-origin parent", {skip: !JSDOM}, async () => {
+  const messages=[], parent={postMessage:(data,origin)=>messages.push({data,origin})};
+  const scripts=[...client.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  // Use a fresh frame so the parent is in place before Lantern boots.
+  const frame=new JSDOM(client,{url:"https://johnrigler.github.io/lantern/lantern.html?mogwaiControl=1",runScripts:"outside-only",pretendToBeVisual:true}).window;
+  Object.defineProperty(frame,"parent",{value:parent});
+  const moves=[];
+  frame.fetch=async (url,options)=>{
+    if(url.endsWith("/health"))return {ok:true,json:async()=>({games:{}})};
+    if(url.endsWith("/move"))moves.push(JSON.parse(options.body).command);
+    return {ok:true,json:async()=>({session:{id:"fixture",game:"zork1",moves},result:{stdout:"Turn "+moves.length,moves,status:{location:"Test",score:0,moves:moves.length}}})};
+  };
+  for(const [,script] of scripts)frame.eval(script);
+  frame.document.querySelector("[data-game=zork1]").click();
+  await until(()=>messages.some(v=>v.data.game==="zork1"));
+  const {data:game,origin}=messages.find(v=>v.data.game==="zork1");
+  const receive=(source,origin,extra={})=>frame.dispatchEvent(new frame.MessageEvent("message",{
+    source,origin,data:{type:game.type,op:"input",key:game.key,sequence:1,action:"move",command:"nw",...extra}
+  }));
+  receive(parent,"https://other.example.org");
+  receive({},origin);
+  receive(parent,origin,{key:"other"});
+  assert.deepEqual(moves,[]);
+  receive(parent,origin);
+  receive(parent,origin);
+  await until(()=>messages.some(v=>v.data.op==="ack"));
+  assert.deepEqual(moves,["nw"]);
+  assert.equal(messages.at(-1).data.ok,true);
+  assert.match(frame.document.getElementById("screen").textContent,/Turn 1/);
+  assert(!JSON.stringify(messages).includes("fixture"));
+  frame.close();
+});

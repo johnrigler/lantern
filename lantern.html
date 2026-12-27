@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lantern-build" content="20261227-artwork1">
+<meta name="lantern-build" content="20261227-phone-control1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lantern</title>
 <style>
@@ -281,6 +281,9 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   </p>
 </main>
 
+<dialog id="remoteLoad" aria-label="Load on this device">
+  <form method="dialog"><button type="button" id="remoteChoose">Choose save file</button> <button>Cancel</button></form>
+</dialog>
 <dialog id="saveDialog">
   <div class="dialogBody">
     <h2>Game saved</h2>
@@ -552,6 +555,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     if (changed) {
       sessionId = null;
       document.body.classList.remove("playing");
+      reportGame();
       command.disabled = true;
       send.disabled = true;
       gameLocation.textContent = "—";
@@ -760,6 +764,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     document.body.classList.add("playing");
     showResult(body.result);
     status.textContent = "Loaded " + label + " · " + body.session.moves.length + " moves";
+    reportGame();
     return body;
   }
 
@@ -925,6 +930,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
       status.textContent = "Could not start game: " + err.message;
     } finally {
       setBusy(false);
+      reportGame();
       if (sessionId) {
         if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) command.focus();
         scrollScreenToBottom();
@@ -934,7 +940,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
 
   async function submitMove(move) {
     move = String(move || "").trim();
-    if (!move || !sessionId) return;
+    if (!move || !sessionId || send.disabled) return false;
 
     command.value = "";
     setBusy(true);
@@ -947,8 +953,10 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
       });
       showResult(body.result);
       status.textContent = `Session ${sessionId} · ${body.session.moves.length} moves`;
+      return true;
     } catch (err) {
       status.textContent = `Move failed: ${err.message}`;
+      return false;
     } finally {
       setBusy(false);
       command.focus();
@@ -1024,8 +1032,8 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   });
   movePad.querySelector("[data-cancel]").addEventListener("click", closeMovePad);
 
-  saveGame.addEventListener("click", async () => {
-    if (!sessionId) return;
+  async function saveSession() {
+    if (!sessionId) return false;
     try {
       const session = await request(`api/session/${sessionId}`, {
         method: "GET",
@@ -1045,11 +1053,14 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
       status.textContent = "Game saved.";
       closeMovePad();
       openSaveChoice(session);
+      return true;
     } catch (err) {
       status.textContent = `Save failed: ${err.message}`;
       closeMovePad();
+      return false;
     }
-  });
+  }
+  saveGame.addEventListener("click", saveSession);
 
   saveDialogClose.addEventListener("click", () => saveDialog.close());
 
@@ -1103,6 +1114,7 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
     closeMovePad();
     const showing = !document.body.classList.contains("playing");
     document.body.classList.toggle("playing", showing);
+    reportGame();
     if (!showing) document.querySelector("button[data-game]").focus();
     else command.focus();
   });
@@ -1113,6 +1125,47 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   }));
   newGame.addEventListener("click", startGame);
   const launch = new URLSearchParams(window.location.search);
+  // Only the opted-in, same-origin parent can drive this frame. The game
+  // session, save files and identity remain in Lantern on the display.
+  const embedded = launch.get("mogwaiControl") === "1" && window.parent !== window;
+  const controlType = "lantern-control-v1";
+  let gameKey = null, lastTurn = 0;
+  function reportGame() {
+    if (!embedded) return;
+    const playing = sessionId && document.body.classList.contains("playing");
+    gameKey = playing ? Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,"0")).join("") : null;
+    lastTurn = 0;
+    window.parent.postMessage({type:controlType, op:"game", game:playing ? game.value : null, key:gameKey}, location.origin);
+  }
+  if (embedded) {
+    const loadPrompt = document.getElementById("remoteLoad");
+    document.getElementById("remoteChoose").onclick = () => { loadPrompt.close(); chooseLoadFile(); };
+    window.addEventListener("message", async event => {
+      if (event.origin !== location.origin || event.source !== window.parent) return;
+      const m = event.data;
+      if (m?.type !== controlType || m.op !== "input" || !gameKey || m.key !== gameKey ||
+          !Number.isSafeInteger(m.sequence) || m.sequence <= lastTurn) return;
+      lastTurn = m.sequence;
+      let ok = false;
+      try {
+        if (!send.disabled && !document.querySelector("dialog[open]")) {
+          closeMovePad();
+          if (m.action === "move" && typeof m.command === "string" && /^[ -~]{1,200}$/.test(m.command)) {
+            ok = await submitMove(m.command);
+          } else if (m.action === "save") {
+            ok = await saveSession();
+          } else if (m.action === "games" || m.action === "settings" || m.action === "load") {
+            if (m.action === "load") loadPrompt.showModal();
+            else (m.action === "games" ? chooseGame : settingsGame).click();
+            ok = true;
+          }
+        }
+      } finally {
+        window.parent.postMessage({type:controlType,op:"ack",key:m.key,sequence:m.sequence,ok}, location.origin);
+      }
+    });
+    reportGame();
+  }
   const requestedGame = launch.get('game');
   if (['zork1', 'zork2', 'zork3'].includes(requestedGame)) game.value = requestedGame;
   (async () => {
