@@ -7,8 +7,13 @@ test("Lantern labels the same three games in both menus and keeps native session
   const [homepage,client]=await Promise.all([read("index.html"),read("lantern.html")]);
   for(const [id,mark] of [["zork1","I"],["zork2","II"],["zork3","III"]]){
     assert.ok(homepage.includes("game="+id+"&amp;start=1"));
-    assert.ok(client.includes('data-game="'+id+'" type="button"><span class="game-thumb" aria-hidden="true">'+mark+'</span>'));
+    const src = 'assets/'+id+'.webp';
+    assert.ok(client.includes('data-game="'+id+'" type="button"><span class="game-thumb" aria-hidden="true">'+mark+'<img src="'+src+'" alt=""></span>'));
+    const image = await readFile(new URL("../"+src,import.meta.url));
+    assert.equal(image.toString("ascii",8,12),"WEBP");
   }
+  assert.match(client, /id="changeArtwork" type="button"/);
+  assert.match(client, /id="artworkDialog"/);
   for(const [,source] of client.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(source);
 });
 test("phone play area fits the visual viewport, wraps output and keeps controls visible",async()=>{

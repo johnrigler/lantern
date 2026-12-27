@@ -28,6 +28,18 @@ links to the canonical source and license files and describes the exclusions
 for packaging, trademarks, and other materials. The launcher does not copy box
 art or add more story binaries.
 
+## Personal artwork
+
+The Lantern game picker uses original illustrations in `assets/zork1.webp`,
+`assets/zork2.webp` and `assets/zork3.webp`, not Infocom advertisements.
+Choose **Change artwork** below the games, select an image for one game,
+or use **Restore default** to remove that game's custom image. JPEG, PNG
+and WebP files up to 20 MB are accepted. The browser saves just a thumbnail
+(longest edge at most 384 pixels) in local storage. It is shared by Lantern
+tabs on the same browser and origin, not across devices. Clearing site data
+removes the customization. No image enters the game server, signed saves,
+FileProxy, IPFS or a ledger.
+
 The deployed server configuration currently names these three Z-machine story
 files and runs `dfrotz`. An additional title needs a compatible compiled story,
 an explicit redistribution license for that particular game/version, and an

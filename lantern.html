@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lantern-build" content="20261224-client-identity1">
+<meta name="lantern-build" content="20261227-artwork1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lantern</title>
 <style>
@@ -162,13 +162,34 @@ dialog::backdrop { background: rgba(0,0,0,.72); }
 }
 
 #gameChoices { display:grid; gap:8px; flex:1 1 auto; min-height:0; overflow-y:auto; margin:0 0 12px; align-content:start; }
-.game-choice { display:grid; grid-template-columns:62px minmax(0,1fr); grid-template-areas:"thumb name" "thumb description"; gap:4px 12px; width:100%; min-height:76px; padding:10px; text-align:left; align-items:center; }
-.game-choice strong { grid-area:name; align-self:end; font-size:15px; overflow-wrap:anywhere; }
-.game-choice .game-description { grid-area:description; font-size:13px; color:#b5c5b6; align-self:start; }
-.game-thumb { grid-area:thumb; display:grid; place-items:center; width:62px; height:62px; border:1px solid #806b43; border-radius:8px; background:linear-gradient(145deg,#3e3320,#172018); color:#f0d29a; font:700 25px/1 Georgia,serif; }
+.game-choice { display:grid; grid-template-columns:clamp(72px,24vw,120px) minmax(0,1fr); grid-template-areas:"thumb name" "thumb description"; gap:4px 12px; width:100%; padding:10px; text-align:left; align-items:center; }
+.game-choice strong { grid-area:name; align-self:end; font-size:clamp(16px,4.5vw,20px); line-height:1.25; overflow-wrap:anywhere; }
+.game-choice .game-description { grid-area:description; font-size:14px; color:#b5c5b6; align-self:start; }
+.game-thumb { grid-area:thumb; position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1; overflow:hidden; border:1px solid #806b43; border-radius:8px; background:linear-gradient(145deg,#3e3320,#172018); color:#f0d29a; font:700 25px/1 Georgia,serif; }
+.game-thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#080a08; }
+#changeArtwork { justify-self:start; min-height:48px; }
+.art-row { display:grid; grid-template-columns:64px minmax(0,1fr); gap:8px 12px; align-items:center; }
+.art-row .game-thumb { grid-area:1 / 1 / 3 / 2; }
+.art-row button, #closeArtwork { min-height:46px; font-size:15px; }
+#artworkDialog p { color:#b5c5b6; font-size:14px; }
+#artworkDialog #artworkStatus { color:#f0d29a; }
 [data-game="zork2"] .game-thumb { background:linear-gradient(145deg,#41364f,#182023); color:#e0c8ff; }
 [data-game="zork3"] .game-thumb { background:linear-gradient(145deg,#33495b,#182023); color:#b4def3; }
 .game-choice:focus-visible { outline:2px solid #b6dda8; outline-offset:2px; }
+@media (min-width:680px) and (orientation:landscape) {
+  #gameChoices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .game-choice {
+    grid-template-columns:minmax(0,1fr); grid-template-areas:"thumb" "name" "description";
+    grid-template-rows:auto 1fr auto; gap:8px; text-align:center;
+  }
+  .game-choice .game-thumb { width:clamp(60px,22dvh,160px); justify-self:center; }
+  .game-choice strong { align-self:start; font-size:18px; }
+  #changeArtwork { grid-column:1/-1; }
+}
+@media (min-width:680px) and (max-height:410px) {
+  .game-choice .game-description { display:none; }
+  .game-choice { grid-template-areas:"thumb" "name"; grid-template-rows:auto 1fr; }
+}
 body.playing #gameChoices,body:not(.playing) #screen,body:not(.playing) #gameStatus,body:not(.playing) #commandForm { display:none; }
 [hidden] { display:none !important; }
 body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color:#b5c5b6; margin-bottom:8px; overflow-wrap:anywhere; }
@@ -210,9 +231,10 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
 
   <div id="status" aria-live="polite"></div>
   <section id="gameChoices" aria-label="Choose a game">
-    <button class="game-choice" data-game="zork1" type="button"><span class="game-thumb" aria-hidden="true">I</span><strong>Zork 1 · The Great Underground Empire</strong><span class="game-description">The game that started it all.</span></button>
-    <button class="game-choice" data-game="zork2" type="button"><span class="game-thumb" aria-hidden="true">II</span><strong>Zork 2 · The Wizard of Frobozz</strong><span class="game-description">The next step downward to danger.</span></button>
-    <button class="game-choice" data-game="zork3" type="button"><span class="game-thumb" aria-hidden="true">III</span><strong>Zork 3 · The Dungeon Master</strong><span class="game-description">It all comes down to this.</span></button>
+    <button class="game-choice" data-game="zork1" type="button"><span class="game-thumb" aria-hidden="true">I<img src="assets/zork1.webp" alt=""></span><strong>Zork 1 · The Great Underground Empire</strong><span class="game-description">The game that started it all.</span></button>
+    <button class="game-choice" data-game="zork2" type="button"><span class="game-thumb" aria-hidden="true">II<img src="assets/zork2.webp" alt=""></span><strong>Zork 2 · The Wizard of Frobozz</strong><span class="game-description">The next step downward to danger.</span></button>
+    <button class="game-choice" data-game="zork3" type="button"><span class="game-thumb" aria-hidden="true">III<img src="assets/zork3.webp" alt=""></span><strong>Zork 3 · The Dungeon Master</strong><span class="game-description">It all comes down to this.</span></button>
+    <button id="changeArtwork" type="button" aria-haspopup="dialog">Change artwork</button>
   </section>
   <div id="gameStatus" aria-live="polite">
     <span id="gameLocation">—</span>
@@ -283,6 +305,16 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   </div>
 </dialog>
 
+<dialog id="artworkDialog" aria-labelledby="artworkHeading">
+  <div class="dialogBody">
+    <h2 id="artworkHeading">Game artwork</h2>
+    <p>Choose a JPEG, PNG or WebP image. Lantern saves a thumbnail in this browser only.</p>
+    <div id="artworkRows" class="savedList"></div>
+    <p id="artworkStatus" role="status"></p>
+    <button id="closeArtwork" type="button">Done</button>
+  </div>
+</dialog>
+
 <dialog id="settingsDialog">
   <form id="settingsForm" class="dialogBody">
     <h2>Lantern settings</h2>
@@ -342,6 +374,104 @@ body:not(.playing) #status { display:block; flex:0 0 auto; font-size:12px; color
   const mySavesIdentity = document.getElementById("mySavesIdentity");
   const mySavesList = document.getElementById("mySavesList");
   const mySavesClose = document.getElementById("mySavesClose");
+
+  // Only the resized thumbnail is stored. Artwork never enters a session or save.
+  const artworkDialog = document.getElementById("artworkDialog");
+  const artworkStatus = document.getElementById("artworkStatus");
+  document.getElementById("changeArtwork").onclick = () => artworkDialog.showModal();
+  document.getElementById("closeArtwork").onclick = () => artworkDialog.close();
+
+  async function thumbnail(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 20 * 1024 * 1024)
+      throw Error("Choose a JPEG, PNG or WebP up to 20 MB.");
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 384 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/webp", 0.86);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  for (const choice of document.querySelectorAll(".game-choice")) {
+    const id = choice.dataset.game;
+    const name = choice.querySelector("strong").textContent.split(" · ")[0];
+    const key = "lantern.artwork.v1." + id;
+    const original = choice.querySelector("img");
+    const defaultSrc = original.getAttribute("src");
+    const row = document.createElement("div");
+    row.className = "art-row";
+    row.append(choice.querySelector(".game-thumb").cloneNode(true));
+    const preview = row.querySelector("img");
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/jpeg,image/png,image/webp";
+    picker.hidden = true;
+    const change = document.createElement("button");
+    change.textContent = "Choose image · " + name;
+    const reset = document.createElement("button");
+    reset.textContent = "Restore default";
+    reset.setAttribute("aria-label", "Restore default for " + name);
+    row.append(change, reset, picker);
+    document.getElementById("artworkRows").append(row);
+
+    function show(saved) {
+      const custom = /^data:image\/(webp|png);base64,/.test(saved);
+      reset.disabled = !custom;
+      for (const image of [original, preview]) {
+        image.hidden = false;
+        image.onerror = () => {
+          if (custom) show(null);
+          else image.hidden = true;
+        };
+        image.src = custom ? saved : defaultSrc;
+      }
+    }
+    function restore() {
+      try { show(localStorage.getItem(key)); }
+      catch { show(null); artworkStatus.textContent = "Browser storage is unavailable."; }
+    }
+    restore();
+    window.addEventListener("storage", event => {
+      if (event.key === key || event.key === null) restore();
+    });
+    change.onclick = () => picker.click();
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      picker.value = "";
+      change.disabled = true;
+      const hadCustom = !reset.disabled;
+      reset.disabled = true;
+      let data;
+      try {
+        data = await thumbnail(file);
+        localStorage.setItem(key, data);
+        show(data);
+        artworkStatus.textContent = name + " saved in this browser.";
+      } catch (error) {
+        reset.disabled = !hadCustom;
+        artworkStatus.textContent = data ? "Could not save. Check browser storage." :
+          error.message.startsWith("Choose") ? error.message : "Could not read that image.";
+      } finally {
+        change.disabled = false;
+      }
+    };
+    reset.onclick = () => {
+      try {
+        localStorage.removeItem(key);
+        show(null);
+        artworkStatus.textContent = name + " restored.";
+      } catch { artworkStatus.textContent = "Could not remove the saved image."; }
+    };
+  }
 
   const CHISEL_IDENTITY_URL = "https://johnrigler.github.io/chisel/identity.html";
   const IDENTITY_STORAGE_KEY = "lantern.chiselIdentity.v1";

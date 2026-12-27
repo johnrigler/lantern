@@ -13,9 +13,10 @@ async function until(predicate) {
   for (let i = 0; i < 150; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 5)); }
   assert.fail('Game client did not settle.');
 }
-function environment(search = '', fail = false) {
+function environment(search = '', fail = false, artwork = null) {
   const dom = new JSDOM(client, { url: 'https://johnrigler.github.io/lantern/lantern.html' + search, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, requests = [];
+  if (artwork) w.localStorage.setItem('lantern.artwork.v1.zork2', artwork);
   w.fetch = async (url, options) => {
     const path = new URL(url).pathname;
     requests.push({ path, url, options });
@@ -74,6 +75,52 @@ test('a failed launch leaves the game options available and reports the actual e
     assert.match(f.$('status').textContent, /Fixture server unavailable/);
     assert.equal(f.w.document.body.classList.contains('playing'), false);
     assert([...f.w.document.querySelectorAll('button[data-game]')].every(button => !button.disabled));
+  } finally { f.dom.window.close(); }
+});
+
+test('artwork is per game, survives reload, and never starts a session', { skip: !JSDOM }, async () => {
+  const f = environment();
+  const key = 'lantern.artwork.v1.zork2';
+  const custom = 'data:image/webp;base64,AA==';
+  try {
+    const { w, $ } = f;
+    w.URL.createObjectURL = () => 'blob:fixture';
+    w.URL.revokeObjectURL = () => {};
+    w.Image = class {
+      naturalWidth = 800;
+      naturalHeight = 1200;
+      async decode() {}
+    };
+    w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+    w.HTMLCanvasElement.prototype.toDataURL = function () {
+      assert.deepEqual([this.width, this.height], [256, 384]);
+      return custom;
+    };
+    const row = $('artworkRows').children[1];
+    const input = row.querySelector('input');
+    const reset = row.querySelectorAll('button')[1];
+    const select = async type => {
+      Object.defineProperty(input, 'files', { configurable: true, value: [new w.File(['fixture'], 'poster', { type })] });
+      await input.onchange();
+    };
+    assert(reset.disabled);
+    await select('image/png');
+    assert.equal(w.localStorage.getItem(key), custom);
+    assert.equal(row.querySelector('img').src, custom);
+    assert.equal(w.document.querySelector('[data-game="zork2"] img').src, custom);
+    assert.equal(w.document.querySelector('[data-game="zork1"] img').getAttribute('src'), 'assets/zork1.webp');
+    await select('text/plain');
+    assert.equal(w.localStorage.getItem(key), custom);
+    assert.match($('artworkStatus').textContent, /Choose a JPEG/);
+    const reloaded = environment('', false, custom);
+    try {
+      await until(() => reloaded.$('status').textContent.includes('Start a game'));
+      assert.equal(reloaded.w.document.querySelector('[data-game="zork2"] img').src, custom);
+    } finally { reloaded.dom.window.close(); }
+    reset.click();
+    assert.equal(w.localStorage.getItem(key), null);
+    assert.equal(row.querySelector('img').getAttribute('src'), 'assets/zork2.webp');
+    assert.equal(f.requests.filter(request => request.path.endsWith('/api/session')).length, 0);
   } finally { f.dom.window.close(); }
 });
 
